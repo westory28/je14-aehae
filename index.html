@@ -497,7 +497,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .lb s{background:var(--ink);--sh:var(--tag);--full:88%;--tail:97%;--ch:72%}.lb.seen{opacity:.55}
 .lb:focus-visible,.lb.pick{color:#f8f4ea;outline:0}.lb:focus-visible s,.lb.pick s{--w:100%}
 @media(hover:hover){.lb:hover{color:#f8f4ea}.lb:hover s{--w:100%}}
-.lk .on{flex:none}
+/* 지나가는 화살표: 이름표(종이색)와 헷갈리지 않게 먹으로 채운 동그라미 */.lk .ic.on{flex:none;width:max(54px,4.7cqw);height:max(54px,4.7cqw);margin-left:max(6px,.8cqw);color:#f7f2e6;filter:drop-shadow(0 3px 7px rgba(40,28,18,.34))}.lk .ic.on::before{inset:0;background:radial-gradient(circle at 36% 30%,#3a332c,#191613 72%);filter:none;border-radius:47% 53% 51% 49%/52% 48% 53% 47%}.lk .ic.on::after{inset:-9%}.lk .ic.on i{width:60%;height:60%;opacity:1}
 
 /* ── 책자 ── */
 .gt{position:absolute;left:1.6cqw;top:calc(max(8.6cqh,62px) + var(--n)*9.5cqh);z-index:8;display:flex;align-items:center;gap:.7em;padding:.35em 2.4em .35em .8em;pointer-events:none;isolation:isolate;animation:gt .5s cubic-bezier(.2,.8,.3,1) both;font-size:.94em;transition:opacity .5s,transform .5s}
@@ -2405,8 +2405,9 @@ let run=0,dlg=null,FF=false,CUR=0,MEN={};const alive=id=>id===run;
 /* 버튼 자리: 전체 화면 왼쪽 위, 소리 오른쪽 위 끝, 길잡이는 그 왼쪽 */
 const bl=E('div','bar l'),br=E('div','bar r');
 function icon(p,n,label,f,c=''){const b=E('button','ic '+c,M(n),p);b.setAttribute('aria-label',label);b.onclick=e=>{e.stopPropagation();S.init();S.swish();f(b)};return b}
-const bFull=icon(bl,'전체','전체 화면',()=>document.fullscreenElement?document.exitFullscreen():st.requestFullscreen?.().catch(()=>{}));
-document.addEventListener('fullscreenchange',()=>{const f=!!document.fullscreenElement;$('i',bFull).style.setProperty('--u',U(f?'전체끝':'전체'));bFull.setAttribute('aria-label',f?'전체 화면 끝내기':'전체 화면');setTimeout(size,60)});
+/* 아이폰처럼 브라우저가 전체 화면을 내주지 않으면 위스토리에서는 바깥 틀이 게임을 화면 전체로 펼친다(WIDE). 혼자 도는 판은 이미 창을 꽉 채우고 있어 단추를 두지 않는다 */
+let WIDE=false;const spread=()=>{if(APP)post({type:'full',on:1});else bFull.hidden=true},bFull=icon(bl,'전체','전체 화면',()=>{if(document.fullscreenElement)return document.exitFullscreen();if(WIDE)return post({type:'full',on:0});if(!document.fullscreenEnabled||!st.requestFullscreen)return spread();let n=0;const done=()=>{if(!n++&&!document.fullscreenElement)spread()};setTimeout(done,1500);st.requestFullscreen().then(done,done)},'ful');if(!APP&&!document.fullscreenEnabled)bFull.hidden=true;
+document.addEventListener('fullscreenchange',fullMark);function fullMark(){const f=!!document.fullscreenElement||WIDE;$('i',bFull).style.setProperty('--u',U(f?'전체끝':'전체'));bFull.setAttribute('aria-label',f?'전체 화면 끝내기':'전체 화면');setTimeout(size,60)}
 const bHome=icon(bl,'집','처음 화면',()=>title()),bBack=icon(bl,'화살','뒤로 가기',()=>back(),'bk0'),bBook=icon(bl,'수첩','책자',()=>book()),bList=icon(bl,'차례','장 고르기',()=>chapters()),bFast=icon(bl,'빨리','대사 빨리 넘기기',()=>fast(!FF)),bSet=icon(br,'톱니','설정',()=>more(),'inm'),bGuide=icon(br,'길잡이','길잡이',()=>guide());
 /* 세로 화면(휴대폰)에서는 전체 화면·집·뒤로·소리만 줄에 남고, 나머지는 떠 있는 단추 하나에 모인다 */
 const bMenu=icon(st,'톱니','메뉴',()=>more(),'fab');[bBook,bList,bFast,bGuide].forEach(b=>b.classList.add('inm'));bMenu.hidden=true;E('s','','',bMenu);
@@ -2592,6 +2593,7 @@ function setChapters(L){if(!Array.isArray(L))return;CHS=L;if(GATE&&stateOf(GATE.
 if(APP){let ok;INIT=new Promise(r=>ok=r);addEventListener('message',e=>{if(e.source!==parent||e.origin!==location.origin||!e.data||e.data.je14!==1)return;const m=e.data;
   if(m.type==='init'){PREV=m.mode==='preview';PRICE=m.hintPrice??HINT;BAL=m.balance??null;setChapters(m.chapters);misPut(m.missions);const g=m.progress;if(g&&!SAVE.시작)try{const V=g.V||{};let j=null;try{j=JSON.parse(V._자리||'null')}catch{}Object.assign(SAVE,{장:g.장,면:g.면,V:unflat(V),끝:[...(g.끝||[])],시작:1,자리:j})}catch(x){console.error(x)}ok()}
   else if(m.type==='chapters'){misPut(m.missions);setChapters(m.chapters)}
+  else if(m.type==='full'){WIDE=!!m.on;fullMark()}
   else if(m.type==='gift'){if(m.balance!=null)BAL=m.balance;m.missions?.length?misGift(m.wis,m.missions):gift(m.wis)}
   else if((m.type==='chapter-data'||m.type==='hint-result'||m.type==='board-data')&&ASK.has(m.id)){const f=ASK.get(m.id);ASK.delete(m.id);f(m)}});
  document.addEventListener('visibilitychange',()=>document.hidden&&sendUp(1));addEventListener('pagehide',()=>sendUp(1))}
