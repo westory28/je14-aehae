@@ -1,0 +1,4 @@
+Fonts (subset, embedded in index.html)
+- Gowun Batang: Copyright 2021 The Gowun Batang Project Authors. SIL Open Font License 1.1, https://openfontlicense.org
+- Noto Serif KR: Copyright 2017-2024 Adobe. SIL Open Font License 1.1, https://openfontlicense.org
+Story, drawings and sound: all rights reserved.
